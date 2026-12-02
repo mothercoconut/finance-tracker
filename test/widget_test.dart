@@ -44,6 +44,15 @@ void main() {
     expect(find.text('Income'), findsOneWidget);
     expect(find.text('Expense'), findsOneWidget);
     expect(find.text('Trends'), findsOneWidget);
+    expect(find.byTooltip('Transaction history'), findsOneWidget);
+    expect(find.byTooltip('Reports'), findsOneWidget);
     expect(find.text('No transactions yet'), findsOneWidget);
+  });
+
+  testWidgets('first launch shows the starting-balance setup', (tester) async {
+    await tester.pumpWidget(const MyApp(onboardingComplete: false));
+
+    expect(find.text('Set up your finances'), findsOneWidget);
+    expect(find.text('Save and continue'), findsOneWidget);
   });
 }

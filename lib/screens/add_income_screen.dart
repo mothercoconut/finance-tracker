@@ -36,13 +36,20 @@ class _AddIncomeScreenState extends State<AddIncomeScreen> {
                 controller: _amountController,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: const InputDecoration(labelText: 'Amount (\$)', prefixText: '\$'),
-                validator: (value) => value == null || double.tryParse(value) == null ? 'Enter a valid amount' : null,
+                validator: (value) {
+                  final amount = double.tryParse(value?.trim() ?? '');
+                  if (amount == null || !amount.isFinite) return 'Enter a valid amount';
+                  if (amount <= 0) return 'Amount must be greater than zero';
+                  return null;
+                },
               ),
               const SizedBox(height: 16),
               TextFormField(
                 controller: _sourceController,
                 decoration: const InputDecoration(labelText: 'Source (e.g., Salary, Freelance)'),
-                validator: (value) => value == null || value.isEmpty ? 'Enter an income source' : null,
+                validator: (value) => value == null || value.trim().isEmpty
+                    ? 'Enter an income source'
+                    : null,
               ),
               const SizedBox(height: 16),
               ListTile(
@@ -67,9 +74,9 @@ class _AddIncomeScreenState extends State<AddIncomeScreen> {
                   if (recurring == null) return;
 
                   final newIncome = Income(
-                    amount: double.parse(_amountController.text),
+                    amount: double.parse(_amountController.text.trim()),
                     date: _selectedDate,
-                    source: _sourceController.text,
+                    source: _sourceController.text.trim(),
                     recurring: recurring,
                   );
 
