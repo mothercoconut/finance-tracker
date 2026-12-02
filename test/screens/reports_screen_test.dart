@@ -60,7 +60,8 @@ void main() {
 
   testWidgets('empty reports explain when the selected period has no expenses',
       (tester) async {
-    await resetDatabase();
+    // Database operations need the real event loop, not the widget test's fake-async zone.
+    await tester.runAsync(resetDatabase);
     await tester.pumpWidget(
       MaterialApp(home: ReportsScreen(reportsDao: ReportsDao())),
     );
