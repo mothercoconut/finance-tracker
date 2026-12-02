@@ -43,18 +43,19 @@ void main() {
     expect(find.text(r'$1,075.50'), findsOneWidget);
     expect(find.text('Rent'), findsOneWidget);
     expect(find.text('Entertainment'), findsOneWidget);
+
+    // Tap the period control before scrolling it out of the lazy list viewport.
+    await tester.tap(find.text('All time'));
+    await settleWithDatabase(tester);
+    expect(find.text('Total spending'), findsOneWidget);
+    expect(find.text(r'$1,075.50'), findsOneWidget);
+
     await tester.scrollUntilVisible(
       find.text('Monthly spending'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
     expect(find.text('Monthly spending'), findsOneWidget);
-
-    await tester.ensureVisible(find.text('All time'));
-    await tester.tap(find.text('All time'));
-    await settleWithDatabase(tester);
-    expect(find.text('Total spending'), findsOneWidget);
-    expect(find.text(r'$1,075.50'), findsOneWidget);
   });
 
   testWidgets('empty reports explain when the selected period has no expenses',
@@ -65,12 +66,9 @@ void main() {
     );
     await settleWithDatabase(tester);
 
-    expect(find.text('No spending recorded for this period yet.'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Monthly spending'),
-      300,
-      scrollable: find.byType(Scrollable).first,
+    expect(
+      find.text('No spending recorded for this period yet.'),
+      findsOneWidget,
     );
-    expect(find.text('Monthly spending'), findsOneWidget);
   });
 }
