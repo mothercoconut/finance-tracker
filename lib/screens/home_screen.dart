@@ -4,10 +4,13 @@ import '../database/category_dao.dart';
 import '../database/expense_dao.dart';
 import '../database/income_dao.dart';
 import '../database/reports_dao.dart';
+import '../widgets/money.dart';
 import 'add_expense_screen.dart';
 import 'add_income_screen.dart';
 import 'categories_screen.dart';
 import 'graphs_screen.dart';
+import 'reports_screen.dart';
+import 'transaction_history_screen.dart';
 
 class _Transaction {
   final DateTime date;
@@ -34,6 +37,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   bool _isLoading = true;
+  String? _loadError;
   double _balance = 0.0;
   final List<_Transaction> _transactions = [];
 
@@ -44,41 +48,53 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> _loadData() async {
-    final balance = await ReportsDao().getCurrentBalance();
-    final incomes = await IncomeDao().getAllIncome();
-    final expenses = await ExpenseDao().getExpensesWithCategoryInRange(
-      DateTime(2000, 1, 1),
-      DateTime.now().add(const Duration(days: 1)),
-    );
-
-    final transactions = <_Transaction>[
-      for (final income in incomes)
-        _Transaction(
-          date: income.date,
-          amount: income.amount,
-          label: income.source,
-          isIncome: true,
-        ),
-      for (final entry in expenses)
-        _Transaction(
-          date: entry.expense.date,
-          amount: entry.expense.amount,
-          label: (entry.expense.note?.isNotEmpty ?? false)
-              ? entry.expense.note!
-              : entry.categoryName,
-          isIncome: false,
-          necessary: entry.categoryType == 'necessary',
-        ),
-    ]..sort((a, b) => b.date.compareTo(a.date));
-
-    if (!mounted) return;
     setState(() {
-      _balance = balance;
-      _transactions
-        ..clear()
-        ..addAll(transactions);
-      _isLoading = false;
+      _isLoading = true;
+      _loadError = null;
     });
+    try {
+      final balance = await ReportsDao().getCurrentBalance();
+      final incomes = await IncomeDao().getAllIncome();
+      final expenses = await ExpenseDao().getExpensesWithCategoryInRange(
+        DateTime(1900),
+        DateTime(2100, 12, 31, 23, 59, 59, 999),
+      );
+
+      final transactions = <_Transaction>[
+        for (final income in incomes)
+          _Transaction(
+            date: income.date,
+            amount: income.amount,
+            label: income.source,
+            isIncome: true,
+          ),
+        for (final entry in expenses)
+          _Transaction(
+            date: entry.expense.date,
+            amount: entry.expense.amount,
+            label: (entry.expense.note?.trim().isNotEmpty ?? false)
+                ? entry.expense.note!.trim()
+                : entry.categoryName,
+            isIncome: false,
+            necessary: entry.categoryType == 'necessary',
+          ),
+      ]..sort((a, b) => b.date.compareTo(a.date));
+
+      if (!mounted) return;
+      setState(() {
+        _balance = balance;
+        _transactions
+          ..clear()
+          ..addAll(transactions);
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _loadError = 'Your information could not be loaded. Pull down to retry.';
+        _isLoading = false;
+      });
+    }
   }
 
   Future<void> _openAddIncome() async {
@@ -120,6 +136,20 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  void _openHistory() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const TransactionHistoryScreen()),
+    );
+  }
+
+  void _openReports() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const ReportsScreen()),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -127,6 +157,16 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text('Finance Tracker'),
         actions: [
+          IconButton(
+            onPressed: _openHistory,
+            icon: const Icon(Icons.receipt_long_outlined),
+            tooltip: 'Transaction history',
+          ),
+          IconButton(
+            onPressed: _openReports,
+            icon: const Icon(Icons.assessment_outlined),
+            tooltip: 'Reports',
+          ),
           IconButton(
             onPressed: _openCategories,
             icon: const Icon(Icons.label_outline),
@@ -148,12 +188,28 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
                 children: [
                   _buildBalanceCard(),
+                  if (_loadError != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _loadError!,
+                      style: TextStyle(color: Theme.of(context).colorScheme.error),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
                   const SizedBox(height: 20),
                   _buildActionButtons(),
                   const SizedBox(height: 24),
                   const Text(
                     'Recent Activity',
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton.icon(
+                      onPressed: _openHistory,
+                      icon: const Icon(Icons.arrow_forward, size: 18),
+                      label: const Text('View all'),
+                    ),
                   ),
                   const SizedBox(height: 8),
                   if (_transactions.isEmpty)
@@ -167,7 +223,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       ),
                     )
                   else
-                    ..._buildGroupedTransactions(),
+                    ..._buildGroupedTransactions(_transactions.take(5).toList()),
                 ],
               ),
             ),
@@ -202,7 +258,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           const SizedBox(height: 8),
           Text(
-            '\$${_balance.toStringAsFixed(2)}',
+            formatMoney(_balance),
             style: const TextStyle(
               color: Colors.white,
               fontSize: 34,
@@ -260,11 +316,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  List<Widget> _buildGroupedTransactions() {
+  List<Widget> _buildGroupedTransactions(List<_Transaction> transactions) {
     final widgets = <Widget>[];
     DateTime? lastDay;
 
-    for (final tx in _transactions) {
+    for (final tx in transactions) {
       final day = DateTime(tx.date.year, tx.date.month, tx.date.day);
       if (lastDay == null || day != lastDay) {
         widgets.add(Padding(
@@ -334,7 +390,7 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           Text(
-            '$sign\$${tx.amount.toStringAsFixed(2)}',
+            '$sign${formatMoney(tx.amount)}',
             style: TextStyle(fontWeight: FontWeight.bold, color: color),
           ),
         ],

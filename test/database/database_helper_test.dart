@@ -145,6 +145,23 @@ void main() {
     expect(januaryExpenses.first.amount, 100);
   });
 
+  test('income can be filtered by date range for transaction history', () async {
+    await incomeDao.insertIncome(
+      Income(amount: 1000, date: DateTime(2026, 1, 15), source: 'January pay'),
+    );
+    await incomeDao.insertIncome(
+      Income(amount: 1200, date: DateTime(2026, 2, 15), source: 'February pay'),
+    );
+
+    final januaryIncome = await incomeDao.getIncomeInRange(
+      DateTime(2026, 1, 1),
+      DateTime(2026, 1, 31, 23, 59, 59, 999),
+    );
+
+    expect(januaryIncome.length, 1);
+    expect(januaryIncome.single.source, 'January pay');
+  });
+
   test('database survives being reopened (app relaunch)', () async {
     await settingsDao.completeOnboarding(startingBalance: 100, monthlyIncome: 1000);
     await incomeDao.insertIncome(

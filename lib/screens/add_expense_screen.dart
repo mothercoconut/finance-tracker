@@ -66,7 +66,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                       controller: _amountController,
                       keyboardType: const TextInputType.numberWithOptions(decimal: true),
                       decoration: const InputDecoration(labelText: 'Amount (\$)', prefixText: '\$'),
-                      validator: (value) => value == null || double.tryParse(value) == null ? 'Enter a valid amount' : null,
+                      validator: (value) {
+                        final amount = double.tryParse(value?.trim() ?? '');
+                        if (amount == null || !amount.isFinite) return 'Enter a valid amount';
+                        if (amount <= 0) return 'Amount must be greater than zero';
+                        return null;
+                      },
                     ),
                     const SizedBox(height: 20),
                     const Text('Was this necessary?', style: TextStyle(fontWeight: FontWeight.w600)),
@@ -130,10 +135,12 @@ class _AddExpenseScreenState extends State<AddExpenseScreen> {
                         }
 
                         final newExpense = Expense(
-                          amount: double.parse(_amountController.text),
+                          amount: double.parse(_amountController.text.trim()),
                           date: _selectedDate,
                           categoryId: _selectedCategory!.id!,
-                          note: _noteController.text.isEmpty ? null : _noteController.text,
+                          note: _noteController.text.trim().isEmpty
+                              ? null
+                              : _noteController.text.trim(),
                         );
 
                         await ExpenseDao().insertExpense(newExpense);
