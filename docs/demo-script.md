@@ -1,5 +1,47 @@
 # Demo video — script and shot list
 
+# Finance Tracker demo walkthrough
+
+Suggested length: 4–5 minutes. This walkthrough covers the current app screens and uses sample transactions that can be cleared after recording.
+
+## Before recording
+
+1. Start the app with a fresh local database or clear its app storage.
+2. Have the GitHub repository and the latest GitHub Actions run ready to show.
+3. Use a test starting balance of **$500.00**.
+
+## 1. First-run setup
+
+Enter a starting balance of **500** and an expected monthly income of **3,200**. Explain that the monthly figure is for planning and does not create a transaction. Save and continue to the dashboard.
+
+## 2. Dashboard and income
+
+Point out the available balance and empty recent-activity state. Add recurring income of **$2,400.00** with source **Paycheck** and today's date. Return to the dashboard and show the updated **$2,900.00** balance.
+
+## 3. Add expenses
+
+Add a necessary expense of **$85.40** in **Groceries**. Then add a discretionary expense of **$60.00** in **Entertainment**. Return to the dashboard and show the current balance of **$2,754.60** and the recent transactions.
+
+## 4. Transaction history
+
+Open **Transaction History**. Show all three transactions, then filter to income and search for **Entertainment** or **Paycheck**. Demonstrate the category selector and date-range filter, then restore the all-transactions view.
+
+## 5. Reports and trends
+
+Open **Reports** and show necessary, discretionary, and total spending. Point out the category totals and the monthly spending summary. Open **Trends** and explain the comparison between the running balance with all expenses and the balance with necessary expenses only.
+
+## 6. Categories
+
+Open **Categories**. Create a **Textbooks** category and rename it. Attempt to delete **Groceries** while it has an expense; show that the app refuses and explains why.
+
+## 7. Repository and automated checks
+
+Show the README, the source folders, and GitHub Actions. Open a successful workflow run and point out the analysis, test, and Android build steps.
+
+## Close
+
+Summarize the app: local SQLite storage, a starting balance, income and expense tracking, searchable history, category and monthly reports, and spending trends. Link the repository and demo in the submission.
+
 For the Project 3 demo. Written against what the app actually does on `main`
 as of 2026-09-17, not against what it was planned to do. If a screen changes
 before recording, fix this file first.
